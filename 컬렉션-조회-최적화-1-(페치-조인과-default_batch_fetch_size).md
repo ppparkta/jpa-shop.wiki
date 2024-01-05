@@ -2,16 +2,16 @@
 <p>지연로딩으로 인해 연관된 엔티티가 <strong>프록시 객체로 호출</strong>되었다. 프록시 객체에서 실제 데이터를 불러오기 위해서 다음과 같이 <strong>강제 초기화를 거친 뒤에 엔티티를 반환</strong>했다.</p>
 <p>→ 이 경우에도 엔티티가 아니라 DTO를 반환하면 문제가 해결된다! 엔티티를 직접 노출하는 방식은 가급적 피해야 한다.</p>
 <pre><code class="language-java">@GetMapping(&quot;/api/v1/orders&quot;)
-public List&lt;Order&gt; ordersV1() {
-    List&lt;Order&gt; all = orderRepository.findAll(new OrderSearch());
+public List<Order> ordersV1() {
+    List<Order> all = orderRepository.findAll(new OrderSearch());
     for (Order order : all) {
         // x대일 관계 강제 초기화
         order.getMember().getName();
         order.getDelivery();
         // 일대다 관계 OrderItem 강제 초기화
-        List&lt;OrderItem&gt; orderItems = order.getOrderItems();
+        List<OrderItem> orderItems = order.getOrderItems();
         // Item 강제 초기화
-        orderItems.stream().forEach(o-&gt;o.getItem().getName());
+        orderItems.stream().forEach(o->o.getItem().getName());
     }
     return all;
 }
@@ -53,18 +53,19 @@ static class OrderDto{
         orderDate = order.getOrderDate();
         orderStatus = order.getStatus();
         address = order.getDelivery().getAddress();
-        order.getOrderItems().stream().forEach(oi-&gt;oi.getItem().getName());
+        order.getOrderItems().stream().forEach(oi->oi.getItem().getName());
         orderItems = order.getOrderItems();
     }
 }
 </code></pre>
 <p>이 코드에 문제가 있었다. <strong>OrderDto 내에 OrderItem 엔티티가 그대로 들어가는 점</strong>이었다. 엔티티를 DTO로 바꿀 때 엔티티와 DTO의 연결을 모두 끊고 단독으로 만들어야 한다. DTO안에 엔티티가 들어가 있다면 Dto로 만들어도 여전히 엔티티가 변경될 때 api 스펙이 변경될 우려가 있다.</p>
 <p><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/53573672-bcc5-4c6a-a964-a0b17ea60828/61369674-baa7-4e08-acbe-ec9b9685e754/Untitled.png" alt="Untitled"></p>
-<pre><code class="language-java">@GetMapping(&quot;/api/v2/orders&quot;)
+<pre><code class="language-java">
+@GetMapping("/api/v2/orders")
 public List&lt;OrderDto&gt; ordersV2() {
     List&lt;Order&gt; orders = orderRepository.findAll(new OrderSearch());
     List&lt;OrderDto&gt; collect = orders.stream()
-            .map(order -&gt; new OrderDto(order))
+            .map(order -> new OrderDto(order))
             .collect(Collectors.toList());
     return collect;
 }
@@ -76,15 +77,15 @@ static class OrderDto{
     private LocalDateTime orderDate;
     private OrderStatus orderStatus;
     private Address address;
-    private List&lt;OrderItemDto&gt; orderItems;
+    private List<OrderItemDto> orderItems;
     public OrderDto(Order order) {
         orderId = order.getId();
         name = order.getMember().getName();
         orderDate = order.getOrderDate();
         orderStatus = order.getStatus();
         address = order.getDelivery().getAddress();
-        List&lt;OrderItemDto&gt; orderItemDtos = order.getOrderItems().stream()
-                .map(oi-&gt; new OrderItemDto(oi))
+        List<OrderItemDto> orderItemDtos = order.getOrderItems().stream()
+                .map(oi-> new OrderItemDto(oi))
                 .collect(Collectors.toList());
         orderItems = orderItemDtos;
     }
@@ -526,18 +527,18 @@ Item4 | OrderItem2에 대한 Item4
 <h1>컬렉션에서 페치(fetch) 조인 최적화</h1>
 <p>앞선 x대일 페치조인 최적화와 마찬가지로 <code>join fetch</code>를 사용하여 쿼리를 작성했다.</p>
 <pre><code class="language-java">@GetMapping(&quot;/api/v3/orders&quot;)
-public List&lt;OrderDto&gt; ordersV3() {
-    List&lt;Order&gt; orders = orderRepository.**findAllWithItem()**;
+public List<OrderDto&gt; ordersV3() {
+    List<Order&gt; orders = orderRepository.**findAllWithItem()**;
     for (Order order : orders) {
         System.out.println(&quot;order ref = &quot;+ order + &quot; order id = &quot; + order.getId());
     }
-    List&lt;OrderDto&gt; collect = orders.stream()
+    List<OrderDto&gt; collect = orders.stream()
             .map(order -&gt; new OrderDto(order))
             .collect(Collectors.toList());
     return collect;
 }
 </code></pre>
-<pre><code class="language-java">public List&lt;Order&gt; findAllWithItem() {
+<pre><code class="language-java">public List<Order&gt; findAllWithItem() {
     return em.createQuery(
             &quot;select o from Order o &quot;+
                     &quot; join fetch o.member m &quot;+
@@ -670,7 +671,7 @@ inner join
 <p>
 📌 데이터베이스의 특성으로 인해 쿼리 시 <strong>중복된 객체가 생성되는 문제</strong>를 해결하는 방법이 있다. 쿼리에 <code>distinct</code>를 사용하는 것이다. <code>distinct</code>는 <strong>객체의 중복 제거</strong> 역할을 한다.</p>
 
-<pre><code class="language-java">public List&lt;Order&gt; findAllWithItem() {
+<pre><code class="language-java">public List<Order&gt; findAllWithItem() {
     return em.createQuery(
             &quot;select **distinct** o from Order o &quot;+
                     &quot; join fetch o.member m &quot;+
@@ -788,7 +789,7 @@ inner join
 <p>
 📌 <strong>일대다 연관관계</strong>가 걸려있는 상황에서 distinct 키워드를 사용하면 <strong>데이터베이스에서 페이징 처리를 할 수 없다.</strong> (x-to-one은 상관 없음)</p>
 <p>
-<pre><code class="language-java">public List&lt;Order&gt; findAllWithItem() {
+<pre><code class="language-java">public List<Order> findAllWithItem() {
     return em.createQuery(
             &quot;select distinct o from Order o &quot;+
                     &quot; join fetch o.member m &quot;+
@@ -813,12 +814,12 @@ inner join
 </ul>
 <p>아래의 코드를 봐 보자. 기존의 데이터를 바탕으로 offset에 0을 넣고 api를 호출했을 때의 결과를 정리했다.</p>
 <pre><code class="language-java">@GetMapping(&quot;/api/v3.1/orders&quot;)
-public List&lt;OrderDto&gt; ordersV3_page(
+public List<OrderDto> ordersV3_page(
         @RequestParam(value=&quot;offset&quot;, defaultValue = &quot;0&quot;) int offset,
         @RequestParam(value=&quot;limit&quot;, defaultValue = &quot;100&quot;) int limit) {
-    List&lt;Order&gt; orders = orderRepository.findAllWithMemberDelivery(offset, limit);
+    List<Order> orders = orderRepository.findAllWithMemberDelivery(offset, limit);
 
-    List&lt;OrderDto&gt; result = orders.stream()
+    List<OrderDto> result = orders.stream()
             .map(o-&gt;new OrderDto(o))
             .collect(Collectors.toList());
 
@@ -870,7 +871,7 @@ Item | 상품 1~100
 <p>이 설정은 엔티티에서 BatchSize를 이용해서 직접 적용시킬 수도 있다.</p>
 <pre><code class="language-java">**@BatchSize(size=1000)**
 @OneToMany(mappedBy = &quot;order&quot;, cascade = CascadeType.ALL)
-private List&lt;OrderItem&gt; orderItems = new ArrayList&lt;&gt;();
+private List<OrderItem> orderItems = new ArrayList<>();
 </code></pre>
 <h2>정리</h2>
 <p>컬렉션에서 fetch join을 사용하지 않고 성능 최적화를 하면서, 페이징까지 가능하게 하는 방법은 다음과 같다.</p>
