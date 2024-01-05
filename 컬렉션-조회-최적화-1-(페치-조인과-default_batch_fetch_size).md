@@ -807,7 +807,7 @@ inner join
 <p>
 📌 <strong>컬렉션 페치 조인은 1개만 사용할 수 있다.</strong> 두 개 이상의 컬렉션에 페치 조인을 사용하면 안 된다. 데이터가 부정합하게 조회될 수 있다.</p>
 <p>
-<h1>컬렉션에서 DTO 직접 조회</h1>
+<h1>페이징과 한계 돌파</h1>
 <ul>
 <li>컬렉션을 페치 조인하면 페이징이 불가능하다. (어플리케이션에서 페이징 하기때문에)</li>
 <li>그렇다면 컬렉션 엔티티를 페이징하려면 어떻게 해야할까?</li>
@@ -837,7 +837,7 @@ Item3 | 주문상품2 내 상품3
 Item4 | 주문상품2 내 상품4 
 
 <p>총 7번의 쿼리가 나가게 된다.</p>
-<h2>Default batch fetch size (페이징과 한계 돌파)</h2>
+<h2>Default batch fetch size</h2>
 <p>이번에는 <strong>application.yml</strong>에 다음과 같은 옵션을 추가했다. <strong>default_batch_fetch_size</strong>는 일대다 조회 시 몇개의 데이터를 즉시로딩으로 가지고 올 것인지 설정하는 값이다.</p>
 <pre><code class="language-java">spring:
   datasource:
